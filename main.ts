@@ -1,7 +1,8 @@
 // Bitcoin Prediction Price Tomorrow — one-line forecast generator.
 //
 // This program writes a single short Bitcoin price forecast for the close
-// of 2026-12-06 (the day after entries close) to /output/entry.txt.
+// of 2026-12-06 (the day after entries close) to entry.txt inside the
+// output directory (MAKEFUN_OUTPUT_DIR when the sandbox sets it).
 // The forecast is a fixed, hand-written text: no network access, no
 // randomness, no dependencies beyond the Node standard library, so every
 // run produces byte-identical output.
@@ -78,7 +79,14 @@ console.log(`[step 3] Gate check passed: ${entry.length} chars, ${utf8Bytes.leng
 // ---------------------------------------------------------------------------
 // Step 4 — Prepare the output directory (create it; never delete it).
 // ---------------------------------------------------------------------------
-const outputDir = process.env.OUTPUT_DIR ?? "/output";
+// The grading sandbox sets MAKEFUN_OUTPUT_DIR to its writable output
+// directory; when it is unset (a local run) fall back to a repo-local
+// out/ directory, so the program also works from a read-only repo copy.
+// The old OUTPUT_DIR variable is still honoured as a last resort.
+const outputDir =
+  process.env.MAKEFUN_OUTPUT_DIR?.trim() ||
+  process.env.OUTPUT_DIR?.trim() ||
+  "out";
 mkdirSync(outputDir, { recursive: true });
 console.log(`[step 4] Output directory ready: ${outputDir}`);
 
@@ -99,4 +107,14 @@ if (readBack !== entry) {
 }
 const digest = createHash("sha256").update(readBack, "utf8").digest("hex");
 console.log(`[step 6] Verified entry.txt: ${readBack.length} chars, sha256 ${digest}.`);
+
+// ---------------------------------------------------------------------------
+// Step 7 — Run summary: one line a human can scan at a glance.
+// ---------------------------------------------------------------------------
+const wordCount = entry.split(/\s+/).filter(Boolean).length;
+console.log(
+  `[summary] ${wordCount} words, ${readBack.length} chars, ` +
+  `sha256 ${digest.slice(0, 12)}…, ` +
+  `forecast: Bitcoin closes ${TARGET_CLOSE_DATE} at $${PREDICTED_PRICE_USD.toLocaleString("en-US")}.`,
+);
 console.log(`[done] Forecast: Bitcoin closes ${TARGET_CLOSE_DATE} at $${PREDICTED_PRICE_USD.toLocaleString("en-US")}.`);
